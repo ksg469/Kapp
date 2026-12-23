@@ -1,0 +1,93 @@
+ <!DOCTYPE html>
+
+<html lang="bn">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>কৃষক ফর্ম - AI Auto Fill</title>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<style>
+body{font-family:sans-serif;background:#eef6ee;padding:12px;padding-bottom:100px}
+.card{background:#fff;padding:14px;border-radius:14px;margin-bottom:12px}
+h2{color:#1a7a2e;font-size:18px;margin:0 0 8px}
+input,select{width:100%;padding:11px;margin:5px 0;border:1px solid #ddd;border-radius:9px;font-size:15px;box-sizing:border-box}
+label{font-size:13px;font-weight:bold} .row{display:flex;gap:8px} .row>*{flex:1}
+button{width:100%;padding:14px;border:0;border-radius:10px;font-size:16px;font-weight:bold;margin-top:8px}
+.green{background:#1a7a2e;color:#fff} .orange{background:#ff9800;color:#fff} .grey{background:#eee}
+.chip{display:inline-block;padding:8px 12px;border-radius:20px;background:#e8f5e9;margin:3px;font-size:13px}
+.chip.active{background:#1a7a2e;color:#fff}
+#ocrBox{background:#fffbe6;padding:10px;border-radius:10px;font-size:13px;white-space:pre-wrap}
+.sticky{position:fixed;bottom:0;left:0;right:0;background:#fff;padding:10px;box-shadow:0 -2px 10px #0002;display:flex;gap:8px}
+.sticky button{margin:0}
+</style>
+</head>
+<body>
+<h2>🌾 কৃষক ফর্ম - AI Auto Fill</h2>
+<p style="font-size:13px">⚠️ শুধু কৃষকের অনুমতি নিয়ে ব্যবহার করবেন। ছবি ফোনের বাইরে যাবে না।</p>
+<div class="card">
+<label><input type="checkbox" id="consent"> কৃষকের অনুমতি নিয়েছি</label>
+<div class="row"><div><label>NID সামনে</label><input type="file" id="front" accept="image/*" capture="environment"></div><div><label>NID পেছনে</label><input type="file" id="back" accept="image/*" capture="environment"></div></div>
+<button class="green" onclick="scanAll()">🔍 NID স্ক্যান করে পুরো ফর্ম ফিলাপ করো</button>
+<p id="status" style="font-weight:bold;color:#1a7a2e"></p>
+<div id="ocrBox" style="display:none"></div>
+</div>
+<div class="card"><h2>১. কৃষকের পরিচিতি</h2>
+<label>নাম (বাংলা)</label><input id="name_bn"><label>নাম (ইংরেজি)</label><input id="name_en">
+<div class="row"><div><label>NID নম্বর</label><input id="nid"></div><div><label>জন্ম তারিখ</label><input id="dob"></div></div>
+<div class="row"><div><label>পিতার নাম</label><input id="father"></div><div><label>মাতার নাম</label><input id="mother"></div></div>
+<label>লিঙ্গ</label><div><span class="chip active" onclick="chip(this,'gender','পুরুষ')">পুরুষ</span><span class="chip" onclick="chip(this,'gender','মহিলা')">মহিলা</span></div>
+<div class="row"><div><label>পরিবারের সদস্য</label><input id="family" type="number" value="4"></div><div><label>বৈবাহিক অবস্থা</label><select id="marital"><option>বিবাহিত</option><option>অবিবাহিত</option></select></div></div>
+</div>
+<div class="card"><h2>২. স্থায়ী ঠিকানা</h2>
+<div class="row"><div><label>বিভাগ</label><select id="div"><option>ঢাকা</option><option>চট্টগ্রাম</option><option>ময়মনসিংহ</option></select></div><div><label>জেলা</label><input id="dist" value="কিশোরগঞ্জ"></div></div>
+<div class="row"><div><label>উপজেলা</label><input id="upazila"></div><div><label>ইউনিয়ন</label><input id="union"></div></div>
+<div class="row"><div><label>ব্লক</label><input id="block"></div><div><label>মৌজা</label><input id="mouza"></div></div>
+<label>গ্রাম</label><input id="village"><label>ঠিকানা</label><input id="address">
+</div>
+<div class="card"><h2>৩. মোবাইল + শিক্ষা + পেশা</h2>
+<label>মোবাইল নম্বর</label><input id="mobile" placeholder="01XXXXXXXXX">
+<label>শিক্ষাগত যোগ্যতা</label><select id="edu"><option>প্রাথমিক</option><option>মাধ্যমিক</option><option>উচ্চ মাধ্যমিক</option><option>স্নাতক</option></select>
+<label>আয়ের প্রধান উৎস</label><select id="income"><option>কৃষি</option><option>মৎস্য</option><option>প্রাণিসম্পদ</option></select>
+</div>
+<div class="card"><h2>৪. ভূমি (শতক)</h2>
+<div class="row"><div><label>নিজস্ব আবাদি</label><input id="land1" type="number" value="0" oninput="calcLand()"></div><div><label>বর্গা নেওয়া</label><input id="land2" type="number" value="0" oninput="calcLand()"></div></div>
+<div class="row"><div><label>বসতভিটা</label><input id="land3" type="number" value="0" oninput="calcLand()"></div><div><label>পুকুর</label><input id="land4" type="number" value="0" oninput="calcLand()"></div></div>
+<b>মোট জমি: <span id="totalLand">0</span> শতক</b>
+</div>
+<div class="card"><h2>৫. ফসল + সার</h2>
+<label>ফসল</label><select id="crop" onchange="suggestFert()"><option>বোরো ধান</option><option>আমন ধান</option><option>আলু</option><option>সরিষা</option><option>সবজি</option></select>
+<label>জমি এই ফসলে (শতক)</label><input id="cropLand" type="number" oninput="suggestFert()">
+<label>সার সাজেশন</label><input id="fertilizer">
+</div>
+<div class="card"><h2>৬. আর্থিক + নমিনি</h2>
+<label>বিকাশ / নগদ / রকেট</label><select id="mfs"><option>বিকাশ</option><option>নগদ</option><option>রকেট</option><option>নেই</option></select>
+<label>নমিনির নাম</label><input id="nominee"><label>নমিনির NID</label><input id="nomNid">
+</div>
+<div class="sticky"><button class="grey" onclick="saveDraft()">💾 ড্রাফট</button><button class="orange" onclick="copyAll()">📋 কপি</button><button class="green" onclick="submitForm()">✅ জমা</button></div>
+<script>
+let sel={gender:'পুরুষ'};
+function chip(el,g,v){el.parentElement.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));el.classList.add('active');sel[g]=v;}
+function calcLand(){totalLand.innerText=(+land1.value||0)+(+land2.value||0)+(+land3.value||0)+(+land4.value||0);}
+function suggestFert(){let l=+cropLand.value||33; let m={'বোরো ধান':'ইউরিয়া '+(l*1.2).toFixed(0)+'kg, TSP '+(l*0.5).toFixed(0)+'kg','আলু':'ইউরিয়া '+(l*1.5).toFixed(0)+'kg, TSP '+(l*0.8).toFixed(0)+'kg'}; fertilizer.value=m[crop.value]||'মাটি পরীক্ষা করে সার দিন';}
+async function ocr(f,lang){const {data:{text}}=await Tesseract.recognize(f,lang);return text;}
+async function scanAll(){
+if(!consent.checked){alert('আগে কৃষকের অনুমতি নিন');return;}
+let f=front.files[0],b=back.files[0]; if(!f){alert('NID সামনের ছবি দিন');return;}
+status.innerText='AI স্ক্যান চলছে... ১৫-২৫ সেকেন্ড';
+try{
+let ft=await ocr(f,'ben+eng'); let bt=b?await ocr(b,'ben+eng'):'';
+let all=ft+'\n'+bt; ocrBox.style.display='block'; ocrBox.innerText='OCR:\n'+all.slice(0,1200);
+let n=all.match(/\b\d{10}\b|\b\d{17}\b/); if(n) nid.value=n[0];
+let d=all.match(/\d{1,2}[-/ ](?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*[-/ ]\d{4}|\d{1,2}[-/]\d{1,2}[-/]\d{4}/i); if(d) dob.value=d[0];
+let lines=all.split('\n').map(s=>s.trim()).filter(Boolean);
+for(let i=0;i<lines.length;i++){ if(/Name/i.test(lines[i])&&lines[i+1]) name_en.value=lines[i+1]; if(/Father/i.test(lines[i])&&lines[i+1]) father.value=lines[i+1]; if(/Mother/i.test(lines[i])&&lines[i+1]) mother.value=lines[i+1]; }
+if(bt) address.value=bt.replace(/\n/g,' ').slice(0,200);
+status.innerText='✅ স্ক্যান শেষ! নাম-ঠিকানা মিলিয়ে নিন।'; alert('হয়ে গেছে! এখন শুধু মোবাইল + জমির পরিমাণ দিন।');
+}catch(e){status.innerText='ছবি আরো পরিষ্কার করে আবার দিন';}
+}
+function getData(){return {name_bn:name_bn.value,name_en:name_en.value,nid:nid.value,dob:dob.value,father:father.value,mother:mother.value,dist:dist.value,upazila:upazila.value,union:union.value,address:address.value,mobile:mobile.value,land:totalLand.innerText,crop:crop.value,fertilizer:fertilizer.value,nominee:nominee.value};}
+function saveDraft(){localStorage.setItem('krishok_'+(nid.value||Date.now()),JSON.stringify(getData()));alert('ড্রাফট সেভ!');}
+function copyAll(){let d=getData(); navigator.clipboard.writeText(Object.entries(d).map(([k,v])=>k+': '+v).join('\n'));alert('কপি হয়ে গেছে!');}
+function submitForm(){if(!mobile.value){alert('মোবাইল নম্বর দিন');return;} saveDraft(); alert('✅ জমা দেওয়ার জন্য রেডি!');}
+</script>
+</body>
+</html>
