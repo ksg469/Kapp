@@ -1,0 +1,86 @@
+ <!DOCTYPE html>
+
+<html lang="bn">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ভয়েস AI এজেন্ট - কৃষক</title>
+<style>
+body{font-family:sans-serif;background:#0f172a;color:#fff;padding:16px;text-align:center}
+.card{background:#1e293b;padding:16px;border-radius:16px;margin:12px 0}
+button{padding:16px 20px;border:0;border-radius:50px;font-size:18px;font-weight:bold;margin:6px}
+.mic{background:#22c55e;color:#fff;font-size:28px;width:90px;height:90px;border-radius:50%}
+.teach{background:#f59e0b;color:#fff} .stop{background:#ef4444;color:#fff}
+input{width:100%;padding:12px;margin:6px 0;border-radius:10px;border:0;font-size:16px}
+#log{background:#000;padding:12px;border-radius:12px;text-align:left;font-size:14px;min-height:120px;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<h2>🎤 ভয়েস AI এজেন্ট</h2>
+<p>আপনি যা বলবেন, সে তাই করবে</p>
+<div class="card">
+<button class="mic" onclick="startListen()">🎤</button>
+<p>মাইকে চাপ দিয়ে বলুন</p>
+<p id="heard" style="color:#22c55e;font-weight:bold">...</p>
+<button class="teach" onclick="startTeach()">🧠 শেখাও - নতুন কৃষক</button>
+<button class="stop" onclick="stopTeach()">⏹️ শেখানো শেষ</button>
+</div>
+<div class="card">
+<h3>টেস্ট ফর্ম - ভয়েসে ফিলাপ হবে</h3>
+<input id="name" placeholder="কৃষকের নাম">
+<input id="nid" placeholder="NID নম্বর">
+<input id="mobile" placeholder="মোবাইল নম্বর">
+<input id="land" placeholder="জমির পরিমাণ শতক">
+<button style="background:#22c55e;color:#fff;width:100%" onclick="submitForm()">✅ জমা দাও</button>
+</div>
+<div class="card"><h3>এজেন্ট কি করছে</h3><div id="log">এজেন্ট রেডি...\nবলুন: "নাম রহিম লিখো" / "নতুন কৃষক করো"\n</div></div>
+<script>
+let isTeaching=false, steps=[];
+function log(t){ document.getElementById('log').innerText += '\n'+t; }
+function startListen(){
+  if(!('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)){ alert('Chrome ব্যবহার করুন'); return; }
+  let SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let recognition = new SR(); recognition.lang='bn-BD';
+  recognition.onresult = (e)=>{
+    let text = e.results[0][0].transcript;
+    document.getElementById('heard').innerText = 'আপনি বললেন: '+text;
+    handleCommand(text);
+  };
+  recognition.start(); log('🎤 শুনছি...');
+}
+function handleCommand(text){
+  text=text.toLowerCase();
+  let saved = JSON.parse(localStorage.getItem('voice_macro_krishok')||'[]');
+  if(text.includes('নতুন কৃষক')){
+    if(saved.length>0){ log('🤖 শেখা কাজটা অটো করছি...'); playMacro(saved); return; }
+    else { log('⚠️ আগে একবার শিখিয়ে দিন'); return; }
+  }
+  if(text.includes('নাম')){
+    let name = text.replace(/নাম|লিখো|বসাও/g,'').trim();
+    if(name) { document.getElementById('name').value=name; log('✅ নাম বসালাম: '+name); saveStep({action:'name',value:name}); return; }
+  }
+  if(text.includes('মোবাইল')){
+    let num = text.match(/01\d{8,9}/); if(num){ document.getElementById('mobile').value=num[0]; log('✅ মোবাইল বসালাম: '+num[0]); saveStep({action:'mobile',value:num[0]}); return; }
+  }
+  if(text.includes('জমি')){
+    let n = text.match(/\d+/); if(n){ document.getElementById('land').value=n[0]; log('✅ জমি বসালাম: '+n[0]); saveStep({action:'land',value:n[0]}); return; }
+  }
+  if(text.includes('জমা')){ submitForm(); return; }
+  log('বুঝতে পারিনি, আবার বলুন: "নাম রহিম লিখো"');
+}
+function saveStep(step){ if(isTeaching){ steps.push(step); log('🧠 শিখলাম: '+JSON.stringify(step)); } }
+function startTeach(){ isTeaching=true; steps=[]; log('🧠 শেখানো শুরু!'); }
+function stopTeach(){ isTeaching=false; localStorage.setItem('voice_macro_krishok', JSON.stringify(steps)); log('✅ শেখানো শেষ! '+steps.length+' টা স্টেপ মনে রাখলাম'); }
+function playMacro(saved){
+  let i=0; let timer=setInterval(()=>{
+    if(i>=saved.length){ clearInterval(timer); log('✅ অটো কাজ শেষ!'); return; }
+    let s=saved[i];
+    if(s.action=='name') document.getElementById('name').value=s.value;
+    if(s.action=='mobile') document.getElementById('mobile').value=s.value;
+    if(s.action=='land') document.getElementById('land').value=s.value;
+    log('🤖 অটো: '+s.action+' = '+s.value); i++;
+  },800);
+}
+function submitForm(){ log('✅ ফর্ম জমা: '+document.getElementById('name').value); alert('জমা হয়ে গেছে!'); }
+</script>
+</body>
+</html>
